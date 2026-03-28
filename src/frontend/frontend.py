@@ -1,17 +1,3 @@
-# Copyright 2021 Google LLC
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#      http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-
 """Web service for frontend
 """
 
@@ -681,9 +667,9 @@ def create_app():
     app.config['SCHEME'] = os.environ.get('SCHEME', 'http')
 
     # where am I?
-    metadata_server = os.getenv('METADATA_SERVER', 'metadata.google.internal')
+    metadata_server = os.getenv('METADATA_SERVER', 'metadata.internal')
     metadata_url = f'http://{metadata_server}/computeMetadata/v1/'
-    metadata_headers = {'Metadata-Flavor': 'Google'}
+    metadata_headers = {'Metadata-Flavor': os.getenv('METADATA_FLAVOR', 'Provider')}
 
     # get GKE cluster name
     cluster_name = os.getenv('CLUSTER_NAME', 'unknown')

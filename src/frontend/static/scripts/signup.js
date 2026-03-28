@@ -1,35 +1,30 @@
-/*
- * Copyright 2023 Google Inc. All Rights Reserved.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
- 
-// Sign-up validation
-document.addEventListener("DOMContentLoaded", function(e) {
-  var form = document.querySelector("#signup-form");
-  // Add max attribute to birthday input
-  var today = new Date();
-  var maxDate = today.toISOString().split("T")[0];
-  document.querySelector("#signup-birthday").setAttribute("max", maxDate);
-  // Add submit listener to signup form
-  form.addEventListener("submit", function(event) {
-    var passwordsMatch = document.querySelector("#signup-password").value == document.querySelector("#signup-password-repeat").value;
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.querySelector("#signup-form");
+  const birthdayInput = document.querySelector("#signup-birthday");
+  const passwordInput = document.querySelector("#signup-password");
+  const repeatInput = document.querySelector("#signup-password-repeat");
+  const alertBanner = document.querySelector("#alertBanner");
+
+  if (birthdayInput) {
+    const today = new Date();
+    birthdayInput.setAttribute("max", today.toISOString().split("T")[0]);
+  }
+
+  if (!form) return;
+
+  form.addEventListener("submit", function (event) {
+    const passwordsMatch = passwordInput && repeatInput && passwordInput.value === repeatInput.value;
+
     if (!form.checkValidity() || !passwordsMatch) {
       event.preventDefault();
       event.stopPropagation();
-      if (!passwordsMatch) document.querySelector("#alertBanner").classList.remove("hidden");
+
+      if (!passwordsMatch && alertBanner) {
+        alertBanner.classList.remove("hidden");
+      }
       window.scrollTo({ top: 0, behavior: "auto" });
     }
+
     form.classList.add("was-validated");
   });
 });

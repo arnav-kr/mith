@@ -1,5 +1,5 @@
+<!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -7,134 +7,95 @@
   <title>{{ bank_name }}</title>
   <link rel="icon" href="static/img/favicon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap"
-    rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.bunny.net">
+  <link href="https://fonts.bunny.net/css?family=sora:500,600,700|plus-jakarta-sans:400,500,600" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
-            display: ["Space Grotesk", "system-ui", "sans-serif"],
+            sans: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+            display: ["Sora", "system-ui", "sans-serif"],
           },
+          colors: {
+            brand: {
+              50: "#eff6ff",
+              100: "#dbeafe",
+              500: "#2563eb",
+              600: "#1d4ed8",
+              700: "#1e40af"
+            }
+          },
+          keyframes: {
+            enter: {
+              "0%": { opacity: 0, transform: "translateY(10px)" },
+              "100%": { opacity: 1, transform: "translateY(0)" }
+            }
+          },
+          animation: {
+            enter: "enter 500ms ease-out"
+          }
         }
       }
     }
   </script>
 </head>
-
-<body class="bg-slate-50">
-  <div class="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8">
-    <div class="w-full max-w-md">
-      <!-- Card -->
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 space-y-6">
-
-        <!-- Header -->
-        <div class="text-center space-y-2">
-          <div class="inline-flex items-center justify-center w-12 h-12 rounded-lg bg-blue-100 mb-4">
-            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                d="M12 8c-1.657 0-3 1.343-3 3s1.343 3 3 3 3-1.343 3-3-1.343-3-3-3m0-5C6.477 1 2 5.477 2 12s4.477 11 10 11 10-4.477 10-10S17.523 1 12 1m0 20c-4.97 0-9-4.03-9-9s4.03-9 9-9 9 4.03 9 9-4.03 9-9 9" />
-            </svg>
-          </div>
-          <h1 class="text-2xl font-display font-bold text-slate-900">{{ bank_name }}</h1>
-          <p class="text-sm text-slate-500">Sign in to your account</p>
-        </div>
-
-        <!-- Alert (if message) -->
-        {% if message != None and message != 'Login Failed' %}
-        <div class="p-3 rounded-lg bg-blue-50 border border-blue-200">
-          <p class="text-sm text-blue-700">{{ message }}</p>
-        </div>
-        {% endif %}
-
-        <!-- Login Form -->
-        {% if response_type == "code" %}
-        <form id="login-form" method="POST"
-          action="/login?response_type={{ response_type }}&state={{ state }}&redirect_uri={{ redirect_uri }}&app_name={{ app_name }}"
-          class="space-y-4">
-          {% else %}
-          <form id="login-form" method="POST" action="/login" class="space-y-4">
-            {% endif %}
-
-            <!-- Username Field -->
-            <div>
-              <label for="username" class="block text-sm font-medium text-slate-700 mb-1.5">Username</label>
-              <input type="text" id="login-username" name="username" value="{{ default_user }}" autocomplete="username"
-                pattern="([a-zA-Z0-9_]){2,15}" required
-                class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all"
-                placeholder="Enter your username">
-              <div class="invalid-feedback text-xs text-red-600 mt-1 hidden">Please enter a valid username</div>
-            </div>
-
-            <!-- Password Field -->
-            <div>
-              <label for="password" class="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
-              <input type="password" id="login-password" name="password" value="{{ default_password }}"
-                autocomplete="current-password" required
-                class="w-full px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all"
-                placeholder="Enter your password">
-              <div class="invalid-feedback text-xs text-red-600 mt-1 hidden">Please enter your password</div>
-            </div>
-
-            <!-- Error Alert -->
-            <div id="alertBanner" class="p-3 rounded-lg bg-red-50 border border-red-200 hidden">
-              <p class="text-sm text-red-700 font-medium">Login failed. Please check your credentials.</p>
-            </div>
-
-            <!-- Submit Button -->
-            <button type="submit"
-              class="w-full px-4 py-2.5 rounded-lg bg-blue-600 text-white font-medium hover:bg-blue-700 active:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all">
-              Sign in
-            </button>
-          </form>
-
-          <!-- Divider -->
-          <div class="relative">
-            <div class="absolute inset-0 flex items-center">
-              <div class="w-full border-t border-slate-200"></div>
-            </div>
-            <div class="relative flex justify-center text-xs">
-              <span class="px-3 bg-white text-slate-500">Don't have an account?</span>
-            </div>
-          </div>
-
-          <!-- Sign Up Link -->
-          <a href="/signup"
-            class="w-full block text-center px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-medium hover:bg-slate-50 active:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all">
-            Create an account
-          </a>
-      </div>
-
-      <!-- Footer -->
-      <p class="text-center text-xs text-slate-500 mt-6">
-        This is a demo banking application for testing purposes only.
-      </p>
-    </div>
+<body class="min-h-screen bg-slate-100 text-slate-900">
+  <div class="fixed inset-0 -z-10 overflow-hidden">
+    <div class="absolute -top-32 -left-20 h-80 w-80 rounded-full bg-brand-100 blur-3xl opacity-80"></div>
+    <div class="absolute top-20 right-[-80px] h-96 w-96 rounded-full bg-cyan-100 blur-3xl opacity-70"></div>
   </div>
 
-  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-  <script>
-    document.getElementById('login-form').addEventListener('submit', function (e) {
-      const form = this;
-      const isValid = form.checkValidity() === false;
+  <main class="mx-auto flex min-h-screen w-full max-w-6xl items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
+    <section class="grid w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/70 lg:grid-cols-5 animate-enter">
+      <aside class="hidden lg:flex lg:col-span-2 flex-col justify-between border-r border-slate-200 bg-slate-50 p-8">
+        <div>
+          <p class="inline-flex rounded-full bg-brand-100 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-brand-700">Personal Banking</p>
+          <h1 class="mt-6 font-display text-3xl font-semibold leading-tight text-slate-900">Welcome back to {{ bank_name }}</h1>
+          <p class="mt-3 text-sm text-slate-600">Securely view balances, send payments, and manage your account in one place.</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
+          Demo access:
+          <div class="mt-2 font-medium text-slate-900">{{ default_user or 'testuser' }} / {{ default_password or 'bankofanthos' }}</div>
+        </div>
+      </aside>
 
-      if (isValid) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
+      <div class="lg:col-span-3 p-6 sm:p-10">
+        <div class="mb-6">
+          <h2 class="font-display text-2xl font-semibold">Sign in</h2>
+          <p class="mt-1 text-sm text-slate-500">Use your account credentials to continue.</p>
+        </div>
 
-      form.classList.add('was-validated');
-    });
+        {% if message != None and message != 'Login Failed' %}
+        <div class="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">{{ message }}</div>
+        {% endif %}
 
-    // Show error if login failed (you can set this from backend)
-    if (document.querySelector('[class*="invalid-feedback"]')?.innerHTML) {
-      document.getElementById('alertBanner').classList.remove('hidden');
-    }
-  </script>
+        <div id="alertBanner" class="mb-4 hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">Login failed. Please check your username and password.</div>
+
+        {% if response_type == "code" %}
+        <form id="login-form" class="space-y-4" method="POST" action="/login?response_type={{ response_type }}&state={{ state }}&redirect_uri={{ redirect_uri }}&app_name={{ app_name }}">
+        {% else %}
+        <form id="login-form" class="space-y-4" method="POST" action="/login">
+        {% endif %}
+          <div>
+            <label for="login-username" class="mb-1.5 block text-sm font-medium text-slate-700">Username</label>
+            <input class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100" type="text" id="login-username" name="username" autocomplete="off" pattern="([a-zA-Z0-9_]){2,15}" value="{{ default_user }}" required>
+          </div>
+          <div>
+            <label for="login-password" class="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
+            <input class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100" type="password" id="login-password" name="password" value="{{ default_password }}" required>
+          </div>
+          <button class="inline-flex w-full items-center justify-center rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700" type="submit">Sign in</button>
+        </form>
+
+        <div class="mt-5 border-t border-slate-200 pt-5 text-center text-sm text-slate-600">
+          Need an account?
+          <a href="/signup" class="font-semibold text-brand-700 hover:text-brand-600">Create one</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="static/scripts/login.js"></script>
 </body>
-
 </html>

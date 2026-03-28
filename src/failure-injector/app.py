@@ -357,6 +357,46 @@ class FaultInjector:
             "timestamp": datetime.utcnow().isoformat() + "Z",
         }
 
+    def deployment_for_pod(self, namespace: str, pod_name: str) -> str:
+        pod = self.core.read_namespaced_pod(name=pod_name, namespace=namespace)
+        owners = pod.metadata.owner_references or []
+        rs_name = None
+        for owner in owners:
+            if owner.kind == "ReplicaSet":
+                rs_name = owner.name
+                break
+
+        if rs_name:
+            try:
+                rs = self.apps.read_namespaced_replica_set(name=rs_name, namespace=namespace)
+                rs_owners = rs.metadata.owner_references or []
+                for owner in rs_owners:
+                    if owner.kind == "Deployment":
+                        return owner.name
+            except Exception as err:
+                self.logger.warning(
+                    "Unable to resolve deployment through ReplicaSet lookup (%s). Falling back to name parsing.",
+                    err,
+                )
+
+        # Fallback for generated pod names like deployment-rs-podid
+        parts = pod_name.split("-")
+        if len(parts) >= 3:
+            return "-".join(parts[:-2])
+        raise ValueError(f"Unable to determine deployment for pod '{pod_name}'")
+
+    def service_for_deployment(self, namespace: str, deployment: str) -> str:
+        dep = self._deployment(namespace, deployment)
+        labels = dep.spec.template.metadata.labels or {}
+        services = self.core.list_namespaced_service(namespace=namespace).items
+
+        for svc in services:
+            selector = svc.spec.selector or {}
+            if selector and all(labels.get(k) == v for k, v in selector.items()):
+                return svc.metadata.name
+
+        raise ValueError(f"No matching service found for deployment '{deployment}'")
+
 
 def create_app() -> Flask:
     app = Flask(__name__)
@@ -375,6 +415,11 @@ def create_app() -> Flask:
 
     @app.route("/api/inventory", methods=["GET"])
     def inventory() -> tuple[Any, int]:
+        namespace = request.args.get("namespace", "default")
+        return jsonify(injector.inventory(namespace)), 200
+
+    @app.route("/api/cluster-inventory", methods=["GET"])
+    def inventory_compat() -> tuple[Any, int]:
         namespace = request.args.get("namespace", "default")
         return jsonify(injector.inventory(namespace)), 200
 
@@ -434,6 +479,79 @@ def create_app() -> Flask:
             ),
             200,
         )
+
+    @app.route("/api/heal", methods=["POST"])
+    def heal_compat() -> tuple[Any, int]:
+        body = request.get_json(force=True) if request.data else {}
+        namespace = body.get("namespace", "default")
+        result = injector.database_pressure(
+            namespace=namespace,
+            action="heal",
+            strategy="limit-services",
+            target_deployments=[],
+            throttle_replicas=1,
+            loadgenerator_users=100,
+        )
+        return jsonify(result), 200
+
+    @app.route("/api/inject-failure", methods=["POST"])
+    def inject_failure_compat() -> tuple[Any, int]:
+        body = request.get_json(force=True)
+        namespace = body.get("namespace", "default")
+        failure_type = body.get("type")
+
+        if not failure_type:
+            raise ValueError("type is required")
+
+        pod_name = body.get("pod_name")
+        deployment = body.get("deployment")
+        if not deployment and pod_name:
+            deployment = injector.deployment_for_pod(namespace, pod_name)
+
+        if failure_type == "pod-crash":
+            if not deployment:
+                raise ValueError("deployment or pod_name is required")
+            return jsonify(injector.crash_pod(namespace, deployment)), 200
+
+        if failure_type == "resource-pressure":
+            if not deployment:
+                raise ValueError("deployment or pod_name is required")
+            replicas = int(body.get("replicas", 3))
+            return jsonify(injector.resource_pressure(namespace, deployment, replicas)), 200
+
+        if failure_type == "network-partition":
+            if not deployment:
+                raise ValueError("deployment or pod_name is required")
+            service = body.get("service") or injector.service_for_deployment(namespace, deployment)
+            action = body.get("action", "apply")
+            return jsonify(injector.network_partition(namespace, service, deployment, action)), 200
+
+        if failure_type in ["latency", "latency-injection"]:
+            if not deployment:
+                raise ValueError("deployment or pod_name is required")
+            delay_ms = int(body.get("delayMs", body.get("latency_ms", 500)))
+            mode = body.get("mode", "cold-start")
+            service = body.get("service")
+            return jsonify(injector.latency_injection(namespace, deployment, service, mode, delay_ms)), 200
+
+        if failure_type == "database-pressure":
+            strategy = body.get("strategy", "limit-services")
+            targets = body.get("targetDeployments", ["contacts", "userservice"]) or []
+            throttle_replicas = int(body.get("throttleReplicas", 1))
+            load_users = int(body.get("loadgeneratorUsers", 100))
+            action = body.get("action", "apply")
+            return jsonify(
+                injector.database_pressure(
+                    namespace,
+                    action,
+                    strategy,
+                    targets,
+                    throttle_replicas,
+                    load_users,
+                )
+            ), 200
+
+        raise ValueError(f"Unsupported failure type '{failure_type}'")
 
     @app.errorhandler(ApiException)
     @app.errorhandler(ValueError)

@@ -63,11 +63,17 @@ done
 minikube image build -t frontend:latest ./src/frontend
 minikube image build -t ledger:latest ./src/ledger
 minikube image build -t accounts:latest ./src/accounts
+
+# Required for failure injector manifest in this repo:
+minikube image build -t failureinjector ./src/failure-injector
 ```
 
 ### Step 4: Deploy to Kubernetes
 
 ```bash
+# Create JWT secret required by services
+kubectl apply -f extras/jwt/jwt-secret.yaml
+
 # Apply all manifests to your cluster
 kubectl apply -f kubernetes-manifests/
 
@@ -77,7 +83,7 @@ kubectl get pods
 kubectl get svc
 
 # Wait for pods to be Ready (may take 1-2 minutes)
-kubectl wait --for=condition=ready pod -l app --all --timeout=120s
+kubectl wait --for=condition=ready pod --all -n default --timeout=300s
 ```
 
 ### Step 5: Port-Forward Services
@@ -113,7 +119,7 @@ Once port-forwards are active:
 1. Navigate to http://localhost:8080/login
 2. **Default credentials**:
    - Username: `testuser`
-   - Password: `password`
+   - Password: `bankofanthos`
 3. Click **Sign in**
 4. On dashboard:
    - View **Current Balance**
@@ -267,6 +273,35 @@ minikube delete
 
 # Restart fresh
 minikube start --cpus=4 --memory=8192
+```
+
+---
+
+## 🩺 Local Troubleshooting
+
+If pods restart locally with `DefaultCredentialsError` for Google credentials, your environment is running with tracing enabled but without ADC.
+
+Use runtime-only overrides (no file changes) and restart deployments:
+
+```bash
+for d in frontend userservice contacts ledgerwriter balancereader transactionhistory; do
+   kubectl set env deployment/$d ENABLE_TRACING=false -n default
+done
+
+kubectl rollout status deployment/frontend -n default
+kubectl rollout status deployment/userservice -n default
+kubectl rollout status deployment/contacts -n default
+kubectl rollout status deployment/ledgerwriter -n default
+kubectl rollout status deployment/balancereader -n default
+kubectl rollout status deployment/transactionhistory -n default
+```
+
+If `failure-injector` shows `ImagePullBackOff`, build the local image expected by the manifest:
+
+```bash
+minikube image build -t failureinjector ./src/failure-injector
+kubectl rollout restart deployment/failure-injector -n default
+kubectl rollout status deployment/failure-injector -n default
 ```
 
 ---
